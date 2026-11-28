@@ -1,35 +1,8 @@
 # CLAUDE.md — ward-helper
 
-## Operating model — single lane (from 2026-05-19)
+## Status and workflow
 
-Development on this repo is done by Claude Code directly — design,
-implementation, testing, and shipping all in one session. This **supersedes**
-every "two-lane", "web-lane", or "terminal-lane" instruction in older docs and
-skills (audit-fix-deploy and the per-repo skills included): there is no second
-Claude lane, and no `claude/web-` vs `claude/term-` branch split.
-
-Workflow: branch `claude/<slug>` -> PR -> CI green + Codex review -> Claude Code
-self-merges -> post-merge `verify-deploy`. Codex is the independent automated
-reviewer. Merge authority by path:
-  - **Audit-evidence paths** (`docs/audit/**`, `docs/AUDIT*.md`, `scripts/chaos-*`,
-    `scripts/analyze_*`, `scripts/build_stemhash*`, `scripts/lib/{audit,hashStem}*`,
-    `tests/{chaosBot,*audit}*`): Eias merges. Per-PR gate docs may also carry
-    explicit "NO self-merge" clause (audit-8 R1.5/R1.6 and subsequent R1.x).
-  - **Patient-data paths** (PHI crypto, IDB roster schema, rounds-data
-    persistence — enumerated in ward-helper codeowners, queued as follow-up PR):
-    Eias merges, no self-merge.
-  - **Everything else** (bot scenarios, dev adapters, scripts/lib/scen*,
-    src/dev/__*BotApi.ts, lint, deps, formatting, docs unrelated to audit):
-    Claude Code self-merges on CI green + Codex review surface clean (no
-    unresolved P0 or P1).
-Codex remains the independent automated reviewer on every PR; the carve-out
-drops the human rubber-stamp step on routine work, not the cross-model review.
-Claude Code never self-certifies its own audit.
-
-**"Codex green" is defined as:** review state ∈ {`APPROVED`, `COMMENTED`} AND no unresolved P0 or P1 inline comments at the moment of merge. P2 inline comments may self-merge with an in-thread reply explaining the decision. If Codex has not reviewed and the PR is substantive, wait or ping; do not deadline-out a missing reviewer on non-trivial changes.
-
-Auto-merge (`gh pr merge --auto`) is disabled — every self-merge requires explicitly reading the latest Codex review surface and CI status before merging. All release, version-trinity,
-and verification rules in the repo's skill still apply unchanged.
+Dormant: work here only when Eias assigns it. Branch `claude/<slug>` -> PR -> CI green -> merge in the same session -> post-merge `verify-deploy`; no PR is left open. There is no per-PR AI review gate. Eias merges any PR touching the audit-evidence paths (`docs/audit/**`, `docs/AUDIT*.md`, `scripts/chaos-*`, `scripts/analyze_*`, `scripts/build_stemhash*`, `scripts/lib/{audit,hashStem}*`, `tests/{chaosBot,*audit}*`) or the patient-data paths (PHI crypto, IDB roster schema, rounds-data persistence). Auto-merge (`gh pr merge --auto`) stays off.
 
 
 <!-- working-rules-v1:start -->
@@ -45,18 +18,6 @@ These four rules are the floor. They override any conflicting guidance later in 
 
 Mobile-first Hebrew-RTL PWA for SZMC ward rounds. Camera an AZMA screen → reviewed Hebrew note → paste to Chameleon. Single-user, proxy-based Claude access (no BYO key), local-first IndexedDB, encrypted Supabase backup.
 
-## Snapshot (last audit 2026-07-01 [read-only] → v1.46.32 live, IDB schema v7; prior feature snapshot v1.45.0 — bidi v5 structural run-tokenizer + UAX-9 broadening + bidi-audit interceptor; on top of v1.44.0's daySnapshots cloud sync + a11y contrast port + mobile /today overflow fix + SOAP roster confidence + ortho bot tuning; bot v5 SW-swap chaos injector + encrypted-blob runtime smoke layer)
-
-- **1313 vitest cases passing across 142 files** on main (+ 1 skipped live-eval gated on `ANTHROPIC_API_KEY`).
-- Entry chunk **~81 kB** gzipped (45% of 180 kB CI ceiling) — well below the v1.42.0 145 kB figure after Vite 8's code-split surfaced `costs-` and `dist-` as separate chunks.
-- Total assets gz ~208 kB (~52% of 400 kB CI ceiling)
-- All 8 CI gates green; skill drift between `~/.claude/skills/` and `public/skills/` = none (5 skills synced incl. `geriatrics-knowledge`)
-- Coverage: total statements 65.34%, branches 80.96% (UI gap by design — covered by Playwright `ward-helper-bot-v1`)
-- Tests pinned to `TZ=Asia/Jerusalem` via `cross-env` (added 2026-05-10 alongside the orthoCalc TZ-regression block)
-- Ortho-rehab UI live at `#/ortho` — calculators (POD / suture / DVT) + 8 reference accordions + 5 SOAP templates, all clipboard writes through `wrapForChameleon`
-- Email-to-self live: Save + Consult screens have a "Send by email" button (configure recipient in Settings → email field); routes via `src/notes/email.ts` → `send-note-email` Supabase Edge Function (`verify_jwt=true`, Gmail OAuth from `GMAIL_FROM`). Single-user-to-own-inbox is the documented PHI carve-out from the "no plaintext PHI off device" invariant — see header comment in `src/notes/email.ts`. Covered 100% by `tests/email.test.ts`.
-- See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the full audit log
-
 ## Commands
 - `npm run dev` — Vite dev server on 5173 (path base `/ward-helper/`)
 - `npm test` — vitest run
@@ -70,6 +31,7 @@ mark ready when green, merge via squash. Branch protection enforces this.
 
 ## Invariants — do not break
 
+- Email-to-self live: Save + Consult screens have a "Send by email" button (configure recipient in Settings → email field); routes via `src/notes/email.ts` → `send-note-email` Supabase Edge Function (`verify_jwt=true`, Gmail OAuth from `GMAIL_FROM`). Single-user-to-own-inbox is the documented PHI carve-out from the "no plaintext PHI off device" invariant — see header comment in `src/notes/email.ts`. Covered 100% by `tests/email.test.ts`.
 - Screenshots never written to any storage. In-memory only, revoked via `URL.revokeObjectURL` after API call.
 - Screenshots are downsized by [src/camera/compress.ts](src/camera/compress.ts) at capture (1600px long edge, JPEG q=0.85) before entering the session. Full-res PNGs from phone cameras stall mobile Chrome POSTs — the 20x size reduction is what makes the extract call reliable.
 - No plaintext PHI leaves the device. Supabase stores AES-GCM 256 ciphertext only.
